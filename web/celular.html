@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Bingo · Cartelas</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2a0610">
+<style>
+  @font-face { font-family: LilitaOne; src: url(fontes/lilita-one-latin-400-normal.woff2); }
+  @font-face { font-family: ArchivoBlack; src: url(fontes/archivo-black-latin-400-normal.woff2); }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0 auto; max-width: 560px; min-height: 100dvh; padding: 14px 14px calc(24px + env(safe-area-inset-bottom));
+    font-family: LilitaOne, sans-serif; color: #fff; background: #1c040a linear-gradient(#4a0a12, #14030a 60%) no-repeat; }
+  #topo { display: flex; justify-content: space-between; gap: 10px; font-size: 17px; color: #ffe9b0; margin-bottom: 12px; }
+  #topo.off { color: #ff8a70; }
+  #ler { display: block; width: 100%; padding: 20px; text-align: center; font-size: 28px; color: #3a1500; cursor: pointer;
+    border-radius: 18px; border: 3px solid #5a2a00; background: linear-gradient(#fff3a8, #ffc21f 45%, #f0a000 55%, #c87800); }
+  #ler:active { filter: brightness(.88); }
+  #foto { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  #foto:focus-visible + #ler { outline: 4px solid #fff; }
+  form { display: flex; gap: 8px; margin: 12px 0; }
+  input[type=text], input[type=number] { flex: 1; min-width: 0; font: inherit; font-size: 20px; padding: 10px 14px; border-radius: 12px;
+    border: 2px solid #8a5a12; background: #fff; color: #1a1a1a; }
+  button { font: inherit; font-size: 18px; padding: 10px 18px; border: 0; border-radius: 12px; color: #fff; background: #b8202e; }
+  #aviso { font-size: 18px; color: #ffcf70; text-align: center; margin: 10px 0; }
+  #res { font-size: 24px; text-align: center; padding: 14px; border-radius: 16px; background: #0006; line-height: 1.2; }
+  #res small { display: block; font-size: 17px; margin-top: 6px; color: #ffe9b0; }
+  #res.ok { background: #14803e; font-size: 32px; }
+  #res.ruim { background: #8a4a00; }
+  #grade { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin: 12px 0; }
+  #grade div { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; text-align: center; padding: 2px; overflow: hidden;
+    border-radius: 9px; background: #f3efe3; color: #1a1a1a; font-size: clamp(10px, 3vw, 15px); line-height: 1.05; overflow-wrap: anywhere; }
+  #grade.numeros div { font-family: ArchivoBlack, sans-serif; font-size: clamp(18px, 6.4vw, 34px); }
+  #grade div.saiu { background: #178a49; color: #fff; }
+  #grade div.falta { box-shadow: inset 0 0 0 4px #ff5a3a; }
+  #grade div.livre { background: #b8202e; color: #ffd84a; font-size: 26px; }
+  #entrada { display: grid; gap: 14px; margin: 8vh 0 26px; text-align: center; }
+  #entrada p { margin: 0; font-size: 24px; }
+  #entrada button, .grande { padding: 22px 16px; font-size: 27px; border-radius: 18px; }
+  #entrada small { display: block; margin-top: 4px; font-size: 17px; color: #ffffffd0; }
+  #instrucao { margin: 5vh 0 18px; font-size: 22px; line-height: 1.3; text-align: center; }
+  #instrucao b { color: #ffcd3c; font-weight: normal; }
+  .verde { background: #14803e; }
+  #novo { display: grid; gap: 12px; margin-top: 8vh; }
+  #novo label, #codigo label { font-size: 23px; text-align: center; }
+  #novo input { font-size: 26px; padding: 16px; text-align: center; }
+  #codigo { flex-wrap: wrap; padding: 14px; border-radius: 16px; background: #0006; }
+  #codigo label { width: 100%; }
+  .leve { display: block; width: 100%; margin-top: 12px; background: #ffffff1c; }
+  #ultima { display: flex; justify-content: center; align-items: baseline; gap: 12px; margin: 4px 0 10px; font-size: 20px; color: #ffe9b0; }
+  #ultima b { font: 44px ArchivoBlack, sans-serif; color: #ffcd3c; }
+  #ultima.palavras b { font: 34px LilitaOne, sans-serif; }
+  :focus-visible { outline: 4px solid #fff; outline-offset: 2px; }
+  h2 { font-size: 21px; font-weight: normal; color: #ffcd3c; margin: 22px 0 8px; }
+  #quase button { display: flex; justify-content: space-between; width: 100%; margin-bottom: 6px; background: #ffffff14; text-align: left; }
+  #quase button { gap: 12px; align-items: center; }
+  #quase button:disabled { opacity: 1; }
+  #quase b { font-weight: normal; color: #ffb020; text-align: right; }
+  #quase p { color: #ffffffb0; margin: 0; font-size: 17px; }
+</style>
+</head>
+<body>
+<div id="topo"><span id="st">Conectando…</span><span id="cont"></span></div>
+<section id="entrada" hidden>
+  <p>Como você vai jogar?</p>
+  <button type="button" id="com-celular" class="verde">NO CELULAR<small id="como-celular"></small></button>
+  <button type="button" id="com-papel">COM CARTELA DE PAPEL<small>Leia o QR para pôr seu nome e conferir</small></button>
+</section>
+<form id="novo" hidden>
+  <label for="quem" id="rot-quem">Qual é o seu nome?</label>
+  <input id="quem" type="text" maxlength="24" autocomplete="off">
+  <button class="grande verde">ENTRAR NO JOGO</button>
+  <button type="button" class="leve voltar">Voltar</button>
+</form>
+<form id="codigo" hidden>
+  <label for="cod">Digite o código que aparece na tela do PC (tecla V)</label>
+  <input id="cod" type="text" inputmode="numeric" maxlength="4" autocomplete="off"><button>OK</button>
+</form>
+<div id="papel" hidden>
+<p id="instrucao">Tire uma foto do QR da <b>sua</b> cartela de papel. Ela vai aparecer aqui, e os números se marcam sozinhos.</p>
+<input id="foto" type="file" accept="image/*" capture="environment">
+<label id="ler" for="foto">LER QR DA CARTELA</label>
+<form id="busca"><input id="num" type="number" min="1" inputmode="numeric" placeholder="ou digite o número" aria-label="Número da cartela"><button>Ver</button></form>
+<button type="button" id="voltar-ler" class="leve voltar">Voltar</button>
+</div>
+<div id="aviso" role="status"></div>
+<section id="cartela" hidden>
+  <div id="ultima" hidden></div>
+  <div id="res" role="status"></div>
+  <div id="grade"></div>
+  <form id="cad"><input id="nome" type="text" maxlength="24" autocomplete="off" placeholder="Nome do jogador" aria-label="Nome do jogador"><button>Salvar</button></form>
+</section>
+<h2 id="tq">Mais perto</h2>
+<div id="quase"></div>
+<button type="button" id="trocar" class="leve" hidden></button>
+<script src="vendor/jsQR.js"></script>
+<script src="cartelas.js"></script>
+<script>
+const $ = id => document.getElementById(id), C = window.Cartelas;
+let chave = location.hash.slice(1);
+try { if (chave) sessionStorage.setItem('chave', chave); else chave = sessionStorage.getItem('chave') || ''; } catch (e) { /* navegação privada */ }
+// como este celular joga: { como: 'papel' } ou { como: 'celular', id, gerado_em }
+let eu = null;
+try { eu = JSON.parse(localStorage.getItem('bingo')); } catch (e) { /* navegação privada */ }
+function lembrar(v) { eu = v; try { v ? localStorage.setItem('bingo', JSON.stringify(v)) : localStorage.removeItem('bingo'); } catch (e) { /* idem */ } }
+// identifica este aparelho como dono das cartelas que ele cadastrar
+let aparelho = '';
+try { aparelho = localStorage.getItem('aparelho') || ''; } catch (e) { /* idem */ }
+if (aparelho.length < 16) {
+  aparelho = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
+  try { localStorage.setItem('aparelho', aparelho); } catch (e) { /* idem */ }
+}
+let passo = null, escolhida = null;      // entrando pelo celular: null -> "ler" o QR -> "nome"
+let est = null, lista = [], todas = [], modoCartelas = null, geracao, palavras = [], atual = null, assinatura = '';
+const nn = id => String(id).padStart(2, '0');
+const aviso = t => { $('aviso').textContent = t || ''; };
+const rotulo = (k, md) => md === 'palavras' ? palavras[k - 1] || String(k) : String(k);
+
+async function atualizar() {
+  try {
+    const r = await fetch('/api/estado', { cache: 'no-store', signal: AbortSignal.timeout(5000) });
+    if (!r.ok) throw 0;
+    const n = await r.json();
+    const versao = [n.gerado_em, n.mudancas, ...Object.keys(n.nomes)].join('|');   // nome novo libera os números daquela cartela
+    if (versao !== geracao || !palavras.length) {
+      palavras = (await (await fetch('/assets/dbCha.txt')).text()).split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const rc = await fetch('/output/cartelas.json', { cache: 'no-store' });
+      const d = rc.ok ? await rc.json() : { cartelas: [] };
+      todas = d.cartelas; lista = todas.filter(c => c.colunas).map(c => Object.assign(C.preparar(c.id, c.colunas), { celular: !!c.celular })); modoCartelas = d.modo; geracao = versao;
+    }
+    est = n;
+    minhaCartela();
+    $('topo').className = '';
+    $('st').textContent = est.fim ? 'Sorteio encerrado' : est.modo ? (est.regra === 'linha' ? 'Valendo: linha' : 'Valendo: cartela cheia') : 'Sorteio não começou';
+    $('cont').textContent = est.modo ? `${est.sorteados.length} sorteadas` : '';
+    const a = JSON.stringify(n);
+    if (a !== assinatura) { assinatura = a; desenhar(); desenharQuase(); }
+  } catch (e) {
+    $('topo').className = 'off'; $('st').textContent = 'Sem conexão com o PC'; $('cont').textContent = '';
+  }
+}
+
+// mantém na tela a cartela de quem joga pelo celular
+function minhaCartela() {
+  if (eu && eu.como === 'celular') {
+    const c = eu.gerado_em === est.gerado_em && lista.find(x => x.id === eu.id);
+    if (c) { if (!atual || atual.c !== c) atual = { c, md: modoCartelas, registrada: true }; }
+    else { lembrar(null); atual = null; aviso('As cartelas foram trocadas no PC. Entre de novo.'); }
+  }
+  tela();
+}
+function tela() {
+  const como = eu && eu.como;
+  $('entrada').hidden = !!como || !!passo;
+  $('novo').hidden = !!como || passo !== 'nome';
+  $('papel').hidden = como !== 'papel' && passo !== 'ler';
+  $('busca').hidden = passo === 'ler';               // para jogar no celular é preciso ter a cartela em mãos
+  $('instrucao').hidden = $('voltar-ler').hidden = passo !== 'ler';
+  $('como-celular').textContent = temPapel() ? 'Leia o QR da sua cartela e jogue por aqui' : 'Ganhe uma cartela aqui na tela';
+  $('tq').hidden = $('quase').hidden = !como;
+  $('trocar').hidden = !como;
+  $('trocar').textContent = como === 'celular' ? 'Sair do jogo' : 'Jogar pelo celular';
+}
+// manda ao PC; se a chave não valer, pede o código da tela e tenta de novo
+let repetir = null;
+async function mandar(rota, dados, depois) {
+  try {
+    const r = await fetch(rota, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Chave': chave }, body: JSON.stringify({ ...dados, aparelho }) });
+    if (r.status === 403) {
+      aviso(repetir ? 'Código errado. Confira na tela do PC.' : '');
+      repetir = () => mandar(rota, dados, depois);
+      $('codigo').hidden = false; $('cod').value = ''; $('cod').focus();
+      return;
+    }
+    repetir = null; $('codigo').hidden = true;
+    const d = await r.json();
+    if (!r.ok) return aviso(d.erro || 'Não deu certo. Tente de novo.');
+    await depois(d);
+  } catch (err) { aviso('Sem conexão com o PC.'); }
+}
+$('codigo').addEventListener('submit', (e) => {
+  e.preventDefault(); chave = $('cod').value.trim();
+  try { sessionStorage.setItem('chave', chave); } catch (err) { /* navegação privada */ }
+  if (repetir) repetir();
+});
+const temPapel = () => todas.some(c => !c.celular);
+function irPara(p, c = null) {
+  passo = p; escolhida = c; repetir = null; $('codigo').hidden = true; aviso();
+  $('rot-quem').textContent = c ? `Cartela ${nn(c.id)}. Qual é o seu nome?` : 'Qual é o seu nome?';
+  $('quem').value = '';
+  tela(); scrollTo(0, 0);
+  if (p === 'nome') $('quem').focus();
+}
+$('com-celular').onclick = () => { if (!est) aviso('Sem conexão com o PC.'); else irPara(temPapel() ? 'ler' : 'nome'); };
+$('com-papel').onclick = () => { lembrar({ como: 'papel' }); aviso(); tela(); };
+document.querySelectorAll('.voltar').forEach(b => { b.onclick = () => irPara(passo === 'nome' && escolhida ? 'ler' : null); });
+let entrando = false;
+$('novo').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const nome = $('quem').value.trim();
+  if (entrando) return;
+  if (!nome) { aviso('Escreva o seu nome.'); $('quem').focus(); return; }
+  $('quem').blur(); entrando = true;
+  await mandar('/api/entrar', escolhida ? { nome, id: escolhida.id, colunas: escolhida.colunas } : { nome }, async (d) => {
+    lembrar({ como: 'celular', id: d.id, gerado_em: d.gerado_em }); passo = escolhida = null; atual = null; aviso();
+    await atualizar(); scrollTo(0, 0);
+  });
+  entrando = false;
+});
+$('trocar').onclick = async () => {
+  const volta = async () => { lembrar(null); atual = null; $('cartela').hidden = true; aviso(); await atualizar(); tela(); scrollTo(0, 0); };
+  if (eu.como === 'papel') { await volta(); $('com-celular').click(); return; }
+  if (confirm('Sair do jogo? A sua cartela fica sem dono e deixa de concorrer.')) mandar('/api/sair', { id: eu.id, gerado_em: eu.gerado_em }, volta);
+};
+
+// c.registrada = é exatamente uma das cartelas da última geração
+function abrir(c, md, registrada) {
+  if (passo === 'ler') { if (registrada) irPara('nome', c); else aviso('Esta cartela não é deste sorteio. Peça outra.'); return; }
+  atual = { c, md, registrada };
+  $('nome').value = registrada && est ? est.nomes[c.id] || '' : '';
+  desenhar();
+  $('cartela').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function desenhar() {
+  $('cartela').hidden = !atual || !est;
+  if (!atual || !est) return;
+  const { c, md, registrada } = atual, minha = eu && eu.como === 'celular' && eu.id === c.id, saiu = new Set(est.sorteados), s = C.situacao(c, saiu, est.regra);
+  $('cad').hidden = !registrada || minha;
+  const u = est.sorteados.at(-1);
+  $('ultima').hidden = !u;
+  $('ultima').className = est.modo === 'palavras' ? 'palavras' : '';
+  if (u) { const b = document.createElement('b'); b.textContent = rotulo(u, est.modo); $('ultima').replaceChildren('Última bola', b); }
+  const g = $('grade'); g.textContent = ''; g.className = md === 'palavras' ? '' : 'numeros';
+  for (let l = 0; l < 5; l++) for (let x = 0; x < 5; x++) {
+    const d = document.createElement('div'), v = c.colunas[x][l];
+    if (x === 2 && l === 2) { d.className = 'livre'; d.textContent = '★'; }
+    else { d.textContent = rotulo(v, md); d.className = saiu.has(v) ? 'saiu' : est.modo && s.falta <= 5 && s.faltam.includes(v) ? 'falta' : ''; }
+    g.appendChild(d);
+  }
+  const quem = `Cartela ${nn(c.id)}` + (registrada && est.nomes[c.id] ? ` · ${est.nomes[c.id]}` : '');
+  let t, sub = quem, cls = '';
+  if (!registrada) { t = 'Cartela de outra geração'; sub = `${quem}. Ela não está na lista deste sorteio.`; cls = 'ruim'; }
+  else if (!est.nomes[c.id] && Object.keys(est.nomes).length) { t = 'Ponha o seu nome para concorrer'; sub = `${quem} está sem nome e não conta no sorteio.`; cls = 'ruim'; }
+  else if (!est.modo) t = 'O sorteio ainda não começou';
+  else if (md !== est.modo) { t = 'Tipo de cartela diferente'; sub = `${quem} é de ${md === 'palavras' ? 'palavras' : 'números'}, mas o sorteio é de ${est.modo === 'palavras' ? 'palavras' : 'números'}.`; cls = 'ruim'; }
+  else if (s.falta === 0) { t = est.regra === 'linha' ? 'LINHA CONFIRMADA!' : 'BINGO CONFIRMADO!'; cls = 'ok'; }
+  else { t = s.falta === 1 ? 'Falta 1' : `Faltam ${s.falta}`; t += est.regra === 'linha' ? ' para a linha' : ' para a cartela cheia'; if (est.linha.includes(c.id)) sub += ' (ganhou a linha)'; if (s.falta <= 5) sub += ` — ${s.faltam.map(k => rotulo(k, md)).join(', ')}`; }
+  $('res').className = cls; $('res').textContent = t;
+  const m = document.createElement('small'); m.textContent = sub; $('res').appendChild(m);
+}
+function desenharQuase() {
+  const q = $('quase'), saiu = new Set(est.sorteados); q.textContent = '';
+  const perto = !est.modo || est.modo !== modoCartelas || !saiu.size ? [] : C.maisPerto(C.emJogo(lista, est.nomes), saiu, est.regra);
+  $('tq').textContent = est.regra === 'linha' ? 'Mais perto da linha' : 'Mais perto da cartela cheia';
+  if (!perto.length) { const p = document.createElement('p'); p.textContent = todas.length || est.gerado_em ? 'Aparece quando o sorteio começar.' : 'Nenhuma cartela gerada no PC.'; q.appendChild(p); }
+  perto.slice(0, 10).forEach(o => {
+    const b = document.createElement('button'), s = document.createElement('b');
+    b.type = 'button'; b.append(`Cartela ${nn(o.c.id)}${est.nomes[o.c.id] ? ' · ' + est.nomes[o.c.id] : ''}`);
+    s.textContent = o.f === 0 ? (est.regra === 'linha' ? 'LINHA!' : 'BINGO!') : o.bolas.length ? `falta${o.f > 1 ? 'm' : ''} ${o.bolas.map(k => rotulo(k, modoCartelas)).join(o.ou ? ' ou ' : ' · ')}` : `faltam ${o.f}`; b.appendChild(s);
+    if (eu && eu.como === 'celular') b.disabled = true; else b.onclick = () => { aviso(); abrir(o.c, modoCartelas, true); };
+    q.appendChild(b);
+  });
+}
+
+async function lerFoto(arq) {
+  const img = new Image(), url = URL.createObjectURL(arq);
+  try {
+    img.src = url; await img.decode();
+    const cv = document.createElement('canvas'), g = cv.getContext('2d', { willReadFrequently: true });
+    const W = img.naturalWidth, H = img.naturalHeight, maior = Math.max(W, H);
+    // foto inteira em vários tamanhos e, se não achar, só o miolo ampliado
+    for (const [corte, lado] of [[1, 1000], [1, 1600], [.5, 1000], [1, 600], [1, 2400]]) {
+      const w = W * corte, h = H * corte, k = Math.min(1, lado / (maior * corte));
+      cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+      g.drawImage(img, (W - w) / 2, (H - h) / 2, w, h, 0, 0, cv.width, cv.height);
+      const r = jsQR(g.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, { inversionAttempts: 'dontInvert' });
+      if (r && r.data) return r.data;
+      await new Promise(ok => setTimeout(ok));
+    }
+    return null;
+  } finally { URL.revokeObjectURL(url); }
+}
+$('foto').addEventListener('change', async (e) => {
+  const arq = e.target.files[0]; e.target.value = '';
+  if (!arq) return;
+  aviso('Lendo a foto…');
+  atual = null; $('cartela').hidden = true;   // se a leitura falhar, não deixa a cartela anterior na tela
+  try {
+    const txt = await lerFoto(arq), c = C.lerQR(txt);
+    if (!est) await atualizar();
+    if (!est) return aviso('Sem conexão com o PC.');
+    if (!txt) return aviso('Não achei o QR. Chegue mais perto, com boa luz, e deixe só uma cartela na foto.');
+    if (!c) return aviso('Este QR não é de uma cartela do bingo.');
+    aviso(); $('num').value = '';
+    const r = await fetch('/api/conferir', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: c.id, colunas: c.colunas }) });
+    abrir(c, c.modo, c.modo === modoCartelas && (await r.json()).ok);
+  } catch (err) { aviso('Não consegui abrir essa foto. Tente de novo.'); }
+});
+$('busca').addEventListener('submit', (e) => {
+  e.preventDefault(); $('num').blur();
+  const c = lista.find(x => x.id === Number($('num').value));
+  if (c) { aviso(); abrir(c, modoCartelas, true); } else aviso(todas.some(x => x.id === Number($('num').value)) ? 'Esta cartela ainda não tem dono. Leia o QR dela para pôr o nome.' : 'Não existe cartela com esse número.');
+});
+$('cad').addEventListener('submit', (e) => {
+  e.preventDefault(); $('nome').blur();
+  mandar('/api/nome', { id: atual.c.id, nome: $('nome').value, colunas: atual.c.colunas }, async () => { aviso('Nome salvo.'); await atualizar(); });
+});
+(async function laco() { await atualizar(); setTimeout(laco, 1500); })();
+</script>
+</body>
+</html>

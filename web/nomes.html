@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Bingo · Nomes das cartelas</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2a0610">
+<style>
+  @font-face { font-family: LilitaOne; src: url(fontes/lilita-one-latin-400-normal.woff2); }
+  @font-face { font-family: ArchivoBlack; src: url(fontes/archivo-black-latin-400-normal.woff2); }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0 auto; max-width: 560px; min-height: 100dvh; padding: 0 14px calc(90px + env(safe-area-inset-bottom));
+    font-family: LilitaOne, sans-serif; color: #fff; background: #1c040a linear-gradient(#4a0a12, #14030a 60%) no-repeat; }
+  h1 { font-size: 26px; font-weight: normal; margin: 0; }
+  input { width: 100%; min-width: 0; font: inherit; font-size: 20px; padding: 11px 14px; border-radius: 12px; border: 2px solid #8a5a12; background: #fff; color: #1a1a1a; }
+  button { font: inherit; font-size: 18px; min-height: 46px; padding: 8px 16px; border: 0; border-radius: 12px; color: #fff; background: #ffffff1c; }
+  :focus-visible { outline: 4px solid #ffcd3c; outline-offset: 1px; }
+  #entrar { display: grid; gap: 14px; padding-top: 14vh; text-align: center; }
+  #entrar input { font-size: 26px; text-align: center; }
+  #entrar button { font-size: 26px; padding: 18px; border-radius: 18px; background: #14803e; }
+  #topo { position: sticky; top: 0; z-index: 1; display: grid; gap: 10px; margin: 0 -14px; padding: 14px; background: #3c0810; }
+  .linha { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+  #conta { font-size: 18px; color: #ffe9b0; }
+  #conta.off { color: #ff8a70; }
+  #filtro button { flex: 1; }
+  #filtro button[aria-pressed=true] { background: #ffc21f; color: #3a1500; }
+  #andamento { margin: 12px 0 0; padding: 10px 14px; border-radius: 12px; background: #8a4a00; font-size: 17px; }
+  ul { list-style: none; margin: 12px 0 0; padding: 0; }
+  li { display: grid; grid-template-columns: 52px 1fr 46px; gap: 8px; align-items: center; margin-bottom: 8px; }
+  li b { font: 26px ArchivoBlack, sans-serif; text-align: center; color: #ffffff80; }
+  li.com b { color: #ffcd3c; }
+  li button { padding: 0; font-size: 22px; }
+  li:not(.com) button { visibility: hidden; }
+  li.salvando input { opacity: .55; }
+  #vazio { text-align: center; font-size: 19px; color: #ffe9b0; margin: 30px 0; }
+  #aviso { position: fixed; left: 14px; right: 14px; bottom: calc(16px + env(safe-area-inset-bottom)); max-width: 532px; margin: 0 auto; padding: 14px;
+    border-radius: 14px; text-align: center; font-size: 18px; background: #14803e; box-shadow: 0 6px 24px #000a; }
+  #aviso.ruim { background: #a3271a; }
+</style>
+</head>
+<body>
+<form id="entrar" hidden>
+  <h1>Nomes das cartelas</h1>
+  <label for="senha">Senha de quem organiza</label>
+  <input id="senha" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false">
+  <button>Entrar</button>
+</form>
+<main id="painel" hidden>
+  <div id="topo">
+    <div class="linha"><h1>Nomes das cartelas</h1><button type="button" id="sair">Sair</button></div>
+    <input id="busca" type="search" autocomplete="off" placeholder="Buscar número ou nome" aria-label="Buscar número ou nome">
+    <div class="linha" id="filtro">
+      <button type="button" data-f="todas" aria-pressed="true">Todas</button>
+      <button type="button" data-f="com" aria-pressed="false">Com nome</button>
+      <button type="button" data-f="sem" aria-pressed="false">Sem nome</button>
+    </div>
+    <div id="conta" role="status"></div>
+  </div>
+  <p id="andamento" hidden>O sorteio já começou. O que você mudar aqui vale na hora.</p>
+  <ul id="lista"></ul>
+  <p id="vazio" hidden></p>
+</main>
+<div id="aviso" role="status" hidden></div>
+<script>
+const $ = id => document.getElementById(id), nn = id => String(id).padStart(2, '0');
+let acesso = '';
+try { acesso = localStorage.getItem('acesso') || ''; } catch (e) { /* navegação privada */ }
+function guardar(a) { acesso = a; try { a ? localStorage.setItem('acesso', a) : localStorage.removeItem('acesso'); } catch (e) { /* idem */ } }
+
+let some = null;
+function aviso(t, ruim) {
+  clearTimeout(some); $('aviso').hidden = !t; $('aviso').textContent = t || ''; $('aviso').className = ruim ? 'ruim' : '';
+  if (t) some = setTimeout(() => aviso(''), ruim ? 6000 : 2000);
+}
+async function mandar(rota, dados) {
+  let r;
+  try { r = await fetch('/api/gerente/' + rota, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Acesso': acesso }, body: JSON.stringify(dados), signal: AbortSignal.timeout(8000) }); }
+  catch (e) { throw new Error('Sem conexão com o PC. Não foi salvo.'); }
+  const d = await r.json();
+  if (r.status === 401) { guardar(''); tela(); }
+  if (!r.ok) throw new Error(d.erro || 'Não deu certo. Tente de novo.');
+  return d;
+}
+
+let nomes = {}, gerado = null, versao = null, filtro = 'todas', carregou = false;
+const linhas = new Map();                 // id -> { li, campo }
+function tela() {
+  $('entrar').hidden = !!acesso; $('painel').hidden = !acesso;
+  if (!acesso) $('senha').focus();
+}
+function criarLinha(id) {
+  const li = document.createElement('li'), b = document.createElement('b'), campo = document.createElement('input'), x = document.createElement('button');
+  b.textContent = nn(id);
+  campo.type = 'text'; campo.maxLength = 24; campo.autocomplete = 'off'; campo.placeholder = 'sem nome'; campo.enterKeyHint = 'next';
+  campo.setAttribute('aria-label', `Nome da cartela ${id}`);
+  x.type = 'button'; x.textContent = '✕'; x.setAttribute('aria-label', `Tirar o nome da cartela ${id}`);
+  li.append(b, campo, x);
+  campo.addEventListener('focus', () => { linhas.get(id).antes = nomes[id] || ''; });   // se mudar em outro aparelho enquanto digita, o PC avisa
+  campo.addEventListener('blur', () => salvar(id));
+  campo.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    let p = li.nextElementSibling;
+    while (p && p.hidden) p = p.nextElementSibling;
+    if (p) p.querySelector('input').focus(); else campo.blur();
+  });
+  x.addEventListener('click', () => { campo.value = ''; salvar(id); });
+  linhas.set(id, { li, campo, ocupada: false });
+  return li;
+}
+async function salvar(id) {
+  const l = linhas.get(id), antes = l.antes ?? (nomes[id] || ''), nome = l.campo.value.trim().replace(/\s+/g, ' ');
+  if (l.ocupada) return;
+  l.antes = null;
+  if (nome === antes) { l.campo.value = nomes[id] || ''; return; }
+  l.ocupada = true;                        // o confirm também tira o foco do campo
+  if (!nome && !confirm(`Tirar ${antes} da cartela ${nn(id)}? Ela deixa de concorrer.`)) { l.campo.value = antes; l.ocupada = false; return; }
+  l.li.classList.add('salvando');
+  try {
+    const d = await mandar('nome', { id, nome, antes, gerado_em: gerado });
+    if (d.nome) nomes[id] = d.nome; else delete nomes[id];
+    aviso(d.nome ? `Cartela ${nn(id)}: ${d.nome}` : `Cartela ${nn(id)} ficou sem nome`);
+  } catch (e) { aviso(e.message, true); }  // o que foi digitado continua no campo, para tentar de novo
+  l.ocupada = false; l.li.classList.remove('salvando');
+  if ((nomes[id] || '') === nome) l.campo.value = nome;
+  mostrar();
+}
+function mostrar() {
+  const q = $('busca').value.trim().toLowerCase(), num = /^\d+$/.test(q) ? Number(q) : null;
+  let visiveis = 0;
+  for (const [id, l] of linhas) {
+    const n = nomes[id] || '';
+    l.li.classList.toggle('com', !!n);
+    // a linha que está sendo digitada não some do lugar
+    const cabe = (num !== null ? id === num : n.toLowerCase().includes(q)) && (filtro === 'todas' || (filtro === 'com') === !!n);
+    l.li.hidden = !cabe && document.activeElement !== l.campo;
+    if (!l.li.hidden) visiveis++;
+  }
+  const com = Object.keys(nomes).length;
+  $('conta').textContent = com ? `${com} de ${linhas.size} com nome` : linhas.size ? `Nenhuma das ${linhas.size} tem nome: assim todas concorrem` : '';
+  $('vazio').hidden = !carregou || visiveis > 0;
+  $('vazio').textContent = linhas.size ? 'Nenhuma cartela encontrada.' : 'As cartelas ainda não foram criadas no PC.';
+}
+async function atualizar() {
+  if (!acesso) return;
+  try {
+    const r = await fetch('/api/estado', { cache: 'no-store', signal: AbortSignal.timeout(5000) });
+    if (!r.ok) throw 0;
+    const e = await r.json(), v = `${e.gerado_em}|${e.mudancas}`;
+    if (v !== versao) {
+      const c = await fetch('/output/cartelas.json', { cache: 'no-store' }), ids = c.ok ? (await c.json()).cartelas.map(x => x.id) : [];
+      if (e.gerado_em !== gerado) { linhas.clear(); $('lista').textContent = ''; nomes = {}; }   // cartelas novas: recomeça
+      for (const [id, l] of linhas) if (!ids.includes(id)) { l.li.remove(); linhas.delete(id); }
+      ids.forEach(id => { if (!linhas.has(id)) $('lista').append(criarLinha(id)); });
+      gerado = e.gerado_em; versao = v;
+    }
+    for (const [id, l] of linhas) {
+      const novo = e.nomes[id] || '', velho = nomes[id] || '';
+      if (l.ocupada) continue;
+      // só troca o texto se ninguém estiver mexendo nele
+      if (l.campo.value === velho && document.activeElement !== l.campo) l.campo.value = novo;
+      if (novo) nomes[id] = novo; else delete nomes[id];
+    }
+    carregou = true;
+    $('andamento').hidden = !e.sorteados.length || e.fim;
+    $('conta').className = ''; mostrar();
+  } catch (e) { $('conta').className = 'off'; $('conta').textContent = 'Sem conexão com o PC'; }
+}
+$('entrar').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!$('senha').value) return $('senha').focus();
+  try { const d = await mandar('entrar', { senha: $('senha').value }); $('senha').value = ''; aviso(''); guardar(d.acesso); tela(); await atualizar(); }
+  catch (x) { aviso(x.message.replace(' Não foi salvo.', ''), true); $('senha').select(); }
+});
+$('sair').onclick = async () => { try { await mandar('sair', {}); } catch (e) { /* sai assim mesmo */ } guardar(''); tela(); };
+$('busca').addEventListener('input', mostrar);
+document.querySelectorAll('#filtro button').forEach(b => { b.onclick = () => {
+  filtro = b.dataset.f; document.querySelectorAll('#filtro button').forEach(o => o.setAttribute('aria-pressed', o === b)); mostrar();
+}; });
+tela();
+(async function laco() { await atualizar(); setTimeout(laco, 2000); })();
+</script>
+</body>
+</html>

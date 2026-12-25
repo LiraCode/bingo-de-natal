@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Bingo de Natal</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 30%, #4a0a12 0%, #22040a 45%, #0a0103 100%); }
+  #palco { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+  #palco canvas { display: block; width: 100%; height: 100%; }
+  @font-face { font-family: LilitaOne; src: url(fontes/lilita-one-latin-400-normal.woff2); }
+  @font-face { font-family: ArchivoBlack; src: url(fontes/archivo-black-latin-400-normal.woff2); }
+  /* tela de conferência de cartela (tecla V) */
+  #conferir { position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(0,0,0,.78); font-family: LilitaOne, sans-serif; color: #fff; z-index: 10; }
+  #conferir.aberta { display: flex; }
+  #conferir .caixa { display: grid; grid-template-columns: minmax(260px, 38vw) minmax(320px, 44vw); gap: 2.2vw;
+    padding: 2.2vw; border-radius: 26px; border: 6px solid #e3a93a;
+    background: linear-gradient(#2a0610, #12030a); box-shadow: 0 0 60px #ff8a2066; max-height: 92vh; }
+  #conferir h2 { margin: 0 0 .6em; font-size: clamp(22px, 2.6vw, 44px); text-align: center; color: #3a1500;
+    background: linear-gradient(#fff3a8, #ffc21f 45%, #f0a000 55%, #b86a00); border-radius: 999px; padding: .1em .8em; }
+  #conf-qr { display: block; width: min(100%, 38vh); margin: 0 auto; border-radius: 16px; }
+  #conf-qr[hidden] { display: none; }
+  #conferir p { margin: 0 0 .6em; text-align: center; font-size: clamp(15px, 1.5vw, 26px); }
+  #conf-cam { text-align: center; margin: .5em 0 1em; font-size: clamp(14px, 1.3vw, 22px); color: #ffe9b0; }
+  #conferir label { display: block; font-size: clamp(14px, 1.3vw, 22px); margin: .4em 0 .2em; color: #ffcd3c; }
+  #conferir input { width: 100%; box-sizing: border-box; font: inherit; font-size: clamp(18px, 2vw, 34px); padding: .2em .5em;
+    border-radius: 12px; border: 3px solid #8a5a12; background: #fff; color: #1a1a1a; }
+  #conf-grade { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  #conf-grade div { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; text-align: center;
+    border-radius: 10px; background: #f3efe3; color: #1a1a1a; font-size: clamp(11px, 1.15vw, 20px); padding: 4px; overflow: hidden;
+    border: 2px solid #8a6a30; line-height: 1.05; word-break: break-word; }
+  #conf-grade div.saiu { background: linear-gradient(#5fe08a, #1faa55); color: #fff; text-shadow: 0 2px 2px #0008; border-color: #0d5a2a; }
+  #conf-grade div.falta { outline: 4px solid #ff5a3a; outline-offset: -4px; }
+  #conf-grade.numeros div { font-family: ArchivoBlack, sans-serif; font-size: clamp(16px, 2vw, 36px); }
+  #conf-grade div.livre { background: #b8202e; color: #ffd84a; font-size: clamp(18px, 2vw, 34px); }
+  #conf-res { margin-top: .8em; min-height: 1.4em; font-size: clamp(16px, 1.7vw, 30px); text-align: center; }
+  #conf-res.ok { color: #5fff6a; font-size: clamp(20px, 2.3vw, 40px); }
+  #conf-res.nao { color: #ffb020; }
+  #conf-fechar { margin-top: 1em; width: 100%; font: inherit; font-size: clamp(16px, 1.5vw, 26px); padding: .3em; border: 0;
+    border-radius: 999px; color: #fff; background: linear-gradient(#e04050, #b8202e); cursor: pointer; }
+  #conf-lista { font-size: clamp(16px, 1.6vw, 28px); max-height: 66vh; overflow: auto; }
+  #conf-lista h3 { margin: 0 0 .5em; font-weight: normal; color: #ffcd3c; }
+  #conf-lista div { padding: .3em .6em; margin-bottom: 5px; border-radius: 10px; background: #ffffff14; }
+  #cadastro { position: fixed; left: 50%; bottom: 3vh; transform: translate(-50%, 200%); z-index: 20; padding: .4em 1.1em; border-radius: 999px;
+    font: clamp(20px, 2.4vw, 42px) LilitaOne, sans-serif; color: #fff; background: #14803e; border: 4px solid #ffe3a0; transition: transform .35s ease-out; }
+  #cadastro.visivel { transform: translate(-50%, 0); }
+  #encerrar { width: min(90vw, 640px); padding: 30px; border-radius: 26px; border: 6px solid #e3a93a; color: #fff;
+    font: 22px/1.3 LilitaOne, sans-serif; text-align: center; background: linear-gradient(#2a0610, #12030a); }
+  #encerrar::backdrop { background: #000c; }
+  #encerrar h2 { margin: 0; font-size: 38px; font-weight: normal; color: #ffcd3c; }
+  #encerrar button { display: block; width: 100%; margin-top: 12px; padding: 14px; border: 0; border-radius: 14px; font: inherit; font-size: 26px; color: #fff; cursor: pointer; }
+  #encerrar button:focus-visible { outline: 4px solid #fff; outline-offset: 2px; }
+  #encerrar [hidden] { display: none; }
+  #fim-manter { background: #14803e; } #fim-apagar { background: #b8202e; } #fim-cancelar { background: #ffffff22; }
+  #fim-aviso { font-size: 18px; color: #ffe9b0; margin-top: 14px; }
+  #gerar { width: min(92vw, 760px); box-sizing: border-box; padding: 28px 34px; border-radius: 26px; border: 6px solid #e3a93a; color: #fff;
+    font: 24px/1.3 LilitaOne, sans-serif; text-align: center; background: linear-gradient(#2a0610, #12030a); }
+  #gerar::backdrop { background: #000c; }
+  #gerar h2 { margin: 0 0 14px; font-size: 40px; font-weight: normal; color: #ffcd3c; }
+  #gerar p { margin: 0 0 10px; }
+  #gerar button { border: 0; border-radius: 14px; padding: 13px 18px; font: inherit; font-size: 26px; color: #fff; background: #ffffff22; cursor: pointer; }
+  #gerar button:hover:enabled { filter: brightness(1.15); }
+  #gerar button:disabled { opacity: .5; cursor: default; }
+  #gerar :focus-visible { outline: 4px solid #fff; outline-offset: 2px; }
+  #gerar [hidden] { display: none !important; }
+  #gerar .largo { display: block; width: 100%; margin-top: 12px; }
+  #ger-atuais { margin-bottom: 16px; padding: 14px 18px 18px; border-radius: 18px; background: #ffffff12; }
+  #gerar .linha { display: flex; justify-content: center; align-items: center; gap: 12px; margin: 12px 0; }
+  #gerar .linha label { flex: 1; padding: 14px; border-radius: 14px; border: 4px solid #ffffff30; cursor: pointer; }
+  #gerar .linha label:has(:checked) { border-color: #ffcd3c; background: #ffcd3c26; }
+  #gerar .linha label:has(:focus-visible) { outline: 4px solid #fff; outline-offset: 2px; }
+  #gerar input[type=radio] { position: absolute; opacity: 0; }
+  #ger-qtd { width: 150px; box-sizing: border-box; padding: 4px; font: 48px ArchivoBlack, sans-serif; text-align: center; border: 4px solid #e3a93a; border-radius: 14px; appearance: textfield; }
+  #ger-qtd::-webkit-inner-spin-button { display: none; }
+  #gerar .linha button { width: 74px; font-size: 36px; padding: 10px 0; }
+  #gerar button.verde { background: #14803e; } #gerar button.perigo { background: #b8202e; }
+  @media (max-height: 760px) { #gerar { padding: 16px 30px; font-size: 21px; } #gerar button, #gerar .linha label { padding: 9px; font-size: 23px; } #gerar .linha { margin: 8px 0; } #gerar .largo { margin-top: 8px; } }
+  #conf-cam { white-space: pre-line; }
+  #ger-folhas { color: #ffe9b0; font-size: 20px; }
+  #ger-msg { min-height: 1.3em; margin: 14px 0 0; color: #ffe9b0; } #ger-msg.erro { color: #ffb020; } #ger-msg.ok { color: #5fff6a; }
+  #intro { position: fixed; inset: 0; z-index: 50; background: #000; cursor: none; }
+  #intro video { width: 100%; height: 100%; object-fit: contain; }
+  #intro p { position: absolute; right: 24px; bottom: 16px; margin: 0; font: 18px LilitaOne, sans-serif; color: #ffffff80; }
+  #intro.clarao { background: #fff6dc; pointer-events: none; animation: clarao .9s ease-out forwards; }
+  @keyframes clarao { to { opacity: 0; } }
+  #tchau { height: 100vh; display: grid; place-items: center; font: 34px LilitaOne, sans-serif; color: #ffe9b0; }
+</style>
+</head>
+<body>
+<div id="palco"></div>
+<div id="conferir">
+  <div class="caixa">
+    <div>
+      <h2>CONECTAR CELULAR</h2>
+      <p>No mesmo Wi-Fi, aponte a câmera do celular:</p>
+      <img id="conf-qr" alt="QR code para conectar o celular" hidden>
+      <div id="conf-cam"></div>
+      <label for="conf-num">Ou confira aqui: número da cartela</label>
+      <input id="conf-num" type="number" min="1" inputmode="numeric" autocomplete="off">
+      <label for="conf-nome">Nome do jogador (opcional)</label>
+      <input id="conf-nome" type="text" maxlength="24" autocomplete="off" placeholder="ex.: Maria">
+    </div>
+    <div>
+      <div id="conf-lista" hidden></div>
+      <div id="conf-grade"></div>
+      <div id="conf-res"></div>
+      <button id="conf-fechar">FECHAR (ESC)</button>
+    </div>
+  </div>
+</div>
+<div id="cadastro" role="status"></div>
+<dialog id="encerrar" aria-labelledby="fim-tit">
+  <h2 id="fim-tit">Encerrar o bingo?</h2>
+  <p></p>
+  <button id="fim-manter" autofocus></button>
+  <button id="fim-apagar">Apagar cartelas e encerrar</button>
+  <button id="fim-cancelar">Cancelar</button>
+  <div id="fim-aviso">Se apagar, as cartelas já impressas não poderão mais ser conferidas. O PDF não é apagado.</div>
+</dialog>
+<dialog id="gerar" aria-labelledby="ger-tit">
+  <h2 id="ger-tit">Cartelas</h2>
+  <div id="ger-atuais" hidden>
+    <p></p>
+    <button id="ger-imprimir" class="largo">Imprimir estas cartelas</button>
+  </div>
+  <form id="ger-form" novalidate>
+    <p>Criar cartelas novas. Quantas de papel?</p>
+    <div class="linha">
+      <button type="button" id="ger-menos" aria-label="Diminuir">−</button>
+      <input id="ger-qtd" type="number" min="0" max="200" value="8" aria-label="Quantidade de cartelas" autofocus>
+      <button type="button" id="ger-mais" aria-label="Aumentar">+</button>
+    </div>
+    <p id="ger-folhas"></p>
+    <div class="linha">
+      <label><input type="radio" name="tipo" value="numeros" checked>Números</label>
+      <label><input type="radio" name="tipo" value="palavras">Palavras</label>
+    </div>
+    <button id="ger-criar" class="largo verde">Criar cartelas</button>
+  </form>
+  <p id="ger-msg" role="status"></p>
+  <button id="ger-abrir" class="largo verde" hidden>Abrir o PDF para imprimir</button>
+  <button id="ger-fechar" class="largo">Fechar (ESC)</button>
+</dialog>
+<script src="intro.js"></script>
+<script src="vendor/pixi.min.js"></script>
+<script src="vendor/gsap.min.js"></script>
+<script src="cartelas.js"></script>
+<script src="bingo.js"></script>
+</body>
+</html>

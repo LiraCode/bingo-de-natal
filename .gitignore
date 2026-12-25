@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+.venv
+
+# Dados de cada bingo: cartelas, nomes dos jogadores e senha
+output/
+
+# Vozes com o nome dos jogadores e tentativas de gravação
+assets/audio/nome_*.wav
+assets/audio/opcoes/
+
+# Artes de festas antigas, com nomes de pessoas
+assets/logo.png
+legacy/assets/
+
+# Mídia de terceiros, protegida por direitos autorais (o jogo funciona sem ela)
+assets/audio/trilha_*
+assets/intro.webm
+demo-bingo.mp4
+
+# Arquivos locais
+temp/
+
+# Arquivos .md de instruções; só o README vai para o repositório
+*.md
+!README.md
