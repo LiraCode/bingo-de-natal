@@ -20,10 +20,3 @@ bingo = "bingo:main"
 [build-system]
 requires = ["uv_build>=0.13.9,<0.14.0"]
 build-backend = "uv_build"
-
-[dependency-groups]
-pygame = [
-    "opencv-python-headless>=4.8",
-    "pygame-ce>=2.5",
-    "pyttsx3>=2.90 ; sys_platform == 'win32'",
-]

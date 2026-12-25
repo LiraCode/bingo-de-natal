@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 # Sorteio de Bingo (versão web animada) no Linux.
 # Sobe um servidor local e abre o navegador em tela cheia; fechar o navegador encerra tudo.
-#   ./bingo.sh           -> versão web (recomendada)
-#   ./bingo.sh --python  -> versão antiga em pygame
 # Usa o uv (https://docs.astral.sh/uv/), que cuida do Python e das dependências.
 cd "$(dirname "$0")" || exit 1
 
@@ -12,11 +10,6 @@ export PATH="$PATH:${XDG_BIN_HOME:-$HOME/.local/bin}:$HOME/.cargo/bin"
 if ! command -v uv >/dev/null; then
     echo "O uv não está instalado. Veja: https://docs.astral.sh/uv/getting-started/installation/"
     exit 1
-fi
-
-if [ "$1" = "--python" ]; then
-    shift
-    exec uv run --group pygame legacy/Sorteio.py "$@"
 fi
 
 PORTA=8765

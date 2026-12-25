@@ -256,7 +256,6 @@
       o.connect(g).connect(saidaEfeitos(a)); o.start(); o.stop(a.currentTime + dur + .02);
     } catch (e) { /* sem áudio */ }
   }
-  const somTick = () => bip(rnd(900, 1300), .035, 'square', .05);
   const somRevela = () => { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => bip(f, .18, 'triangle', .12), i * 70)); };
   const somQuique = (v = 1) => bip(rnd(180, 240), .06, 'sine', .15 * v, -80);
   const somComporta = () => bip(320, .12, 'sawtooth', .05, -200);

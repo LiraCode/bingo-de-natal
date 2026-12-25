@@ -87,7 +87,6 @@ Só o navegador deste PC controla o sorteio, as cartelas e o encerramento. Os ce
 | `assets/` | Fundo das cartelas, lista de palavras e falas |
 | `vozes/` | Geração das falas |
 | `docs/` | GIFs deste README |
-| `legacy/` | Versões antigas. A de pygame abre com `./bingo.sh --python` |
 | `output/` | Criada ao usar: cartelas, nomes e senha. Não vai para o Git |
 
 ## Música, abertura e créditos
