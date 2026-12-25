@@ -4,6 +4,7 @@
 [![uv](https://img.shields.io/badge/uv-pronto-DE5FE9?logo=uv&logoColor=white)](https://docs.astral.sh/uv/)
 [![PixiJS 8](https://img.shields.io/badge/PixiJS-8-E72264)](https://pixijs.com)
 [![GSAP 3](https://img.shields.io/badge/GSAP-3-0AE448?logo=gsap&logoColor=white)](https://gsap.com)
+[![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-2ea44f)](LICENSE)
 ![Linux e Windows](https://img.shields.io/badge/Linux%20%7C%20Windows-1f6feb)
 ![Celular por QR code](https://img.shields.io/badge/celular-QR%20code-c0392b)
 
@@ -101,4 +102,9 @@ Para ter um vídeo de abertura, ponha `assets/intro.webm`; qualquer tecla ou cli
 O Git ignora esses arquivos, para que mídia protegida por direitos autorais não seja publicada.
 
 Bibliotecas e fontes incluídas: [PixiJS](https://pixijs.com) (MIT), [GSAP](https://gsap.com/standard-license) (licença própria, gratuita),
-[jsQR](https://github.com/cozmo/jsQR) (Apache 2.0), Archivo Black e Lilita One (licenças em `web/fontes/`).
+[jsQR](https://github.com/cozmo/jsQR) (Apache 2.0, texto em `web/vendor/`), Archivo Black e Lilita One (licenças em `web/fontes/`).
+
+## Licença
+
+[MIT](LICENSE): use, modifique e distribua de graça, até comercialmente, desde que mantenha o aviso de direitos autorais com o crédito a **LiraCode**.
+Bibliotecas, fontes e mídia de terceiros seguem as próprias licenças.

@@ -3,6 +3,8 @@ name = "bingo"
 version = "0.1.0"
 description = "Sorteio de bingo animado e gerador de cartelas com QR code"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [
     { name = "LiraCode", email = "128178415+LiraCode@users.noreply.github.com" }
 ]
