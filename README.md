@@ -21,10 +21,6 @@ As cartelas saem em PDF com QR code, e quem quiser joga pelo celular no mesmo Wi
 | **Linha** | **Bingo** |
 | ![Comemoração da linha](docs/linha.gif) | ![Comemoração do bingo](docs/bingo.gif) |
 
-**No celular**, a cartela se marca sozinha:
-
-<img src="docs/celular.gif" alt="Cartela no celular sendo marcada até fazer a linha" width="300">
-
 ## Como rodar
 
 Instale o [uv](https://docs.astral.sh/uv/getting-started/installation/), que baixa sozinho o Python e as dependências, e abra o jogo na pasta do projeto:
@@ -46,12 +42,20 @@ Dois modos: **números** (1 a 75) ou **palavras**, com a lista de `assets/dbCha.
 
 ## Cartelas
 
-Na tela inicial do jogo, o botão **CARTELAS** (tecla 3) cria, imprime e reimprime. Pelo terminal:
+As cartelas são geradas pelo próprio jogo:
 
-- `uv run bingo.py`: gera cartelas novas em `output/bingo_cartelas.pdf` (A4, 4 por folha). As anteriores são guardadas em `output/anteriores/`.
-- `uv run bingo.py --reimprimir`: refaz o PDF com as mesmas cartelas, sem mudar números nem nomes cadastrados.
+1. Na tela inicial, clique em **CARTELAS** (tecla 3).
+2. Escolha quantas quer em papel (de 0 a 200) e se são de **números** ou **palavras**.
+3. Clique em **Criar cartelas** e depois em **Abrir o PDF para imprimir**. Saem 4 por folha A4, cada uma com seu QR code.
+
+![Gerando cartelas pelo jogo](docs/cartelas.gif)
+
+O botão **Imprimir estas cartelas** refaz o PDF das cartelas em uso, sem mudar números nem nomes.
+Ao criar novas, as anteriores deixam de valer, e uma cópia fica em `output/anteriores/`.
 
 ## Jogar pelo celular
+
+<img src="docs/celular.gif" alt="Cartela no celular sendo marcada até fazer a linha" width="300">
 
 Leia o QR da tela inicial (ou aperte V no jogo) com o celular, no mesmo Wi-Fi. Cada pessoa escolhe: **no celular** (lê o QR da sua cartela de papel, e ela aparece na tela, marcada sozinha) ou **com cartela de papel** (lê o QR impresso para pôr o nome e conferir).
 Sem câmera, digite `bingo.local:8765` no navegador do celular e o código que aparece na tela. O nome vale em qualquer rede; se o aparelho não o reconhecer, use o endereço numérico mostrado embaixo.
@@ -61,6 +65,8 @@ Com 0 cartelas de papel, cada celular ganha uma cartela na hora, sem QR.
 Só concorrem as cartelas com nome; as que sobraram não contam. Se ninguém tiver cadastrado nome, todas valem.
 
 ## Cuidar dos nomes
+
+<img src="docs/nomes.gif" alt="Colocando nomes nas cartelas pelo celular" width="300">
 
 Quem organiza abre `bingo.local:8765/nomes` no celular (mesmo Wi-Fi), entra com a senha e põe, troca ou tira o nome de qualquer cartela, até durante o sorteio.
 A senha é criada sozinha em `output/senha.txt` e aparece no terminal ao abrir o jogo. Para trocar, edite esse arquivo; quem estava dentro precisa entrar de novo. Para sortear outra, apague o arquivo.
@@ -82,7 +88,7 @@ Só o navegador deste PC controla o sorteio, as cartelas e o encerramento. Os ce
 | Caminho | Conteúdo |
 |---|---|
 | `servidor.py` | Servidor local: jogo, celulares e página de nomes |
-| `bingo.py` | Gerador das cartelas em PDF |
+| `bingo.py` | Gera as cartelas em PDF; quem chama é o botão CARTELAS |
 | `web/` | Jogo e páginas do celular (PixiJS e GSAP) |
 | `assets/` | Fundo das cartelas, lista de palavras e falas |
 | `vozes/` | Geração das falas |
